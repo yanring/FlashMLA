@@ -8,8 +8,8 @@
 #include <cutlass/arch/arch.h>
 #include <kerutils/kerutils.cuh>
 
-#include "kernels/defines.h"
-#include "kernels/params.h"
+#include "cuda_kernels/defines.h"
+#include "params.h"
 
 namespace sm90::prefill::sparse_fwd {
 

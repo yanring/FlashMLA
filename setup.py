@@ -25,8 +25,8 @@ EXT_NAME_ASCEND = "flash_mla.npu"
 
 # `-gencode` targets. We use the architecture-specific ones (sm_100a / sm_103a) instead of the
 # family-specific one (sm_100f) because the kernels use `cvt` with `.scaled::n2::ue8m0`, and
-# sm_103a additionally enables better code generation for `exp`.
-CUDA_ARCHS = ["sm_100a", "sm_103a"]
+# sm_103a additionally enables better code generation for `exp`. sm_90a runs the SM90 sparse prefill.
+CUDA_ARCHS = ["sm_90a", "sm_100a", "sm_103a"]
 
 # Build against PyTorch's stable C++ ABI.
 STABLE_ABI_FLAGS = [
@@ -45,6 +45,12 @@ CUDA_KERNEL_SOURCES = [
     # Small kernels for decoding: tile scheduler metadata generation and the split-KV combine
     "csrc/cuda_kernels/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.cu",
     "csrc/cuda_kernels/smxx/decode/combine/combine.cu",
+
+    # sm90 sparse prefill
+    "csrc/cuda_kernels/sm90/prefill/sparse/instantiations/phase1_k512.cu",
+    "csrc/cuda_kernels/sm90/prefill/sparse/instantiations/phase1_k512_topklen.cu",
+    "csrc/cuda_kernels/sm90/prefill/sparse/instantiations/phase1_k576.cu",
+    "csrc/cuda_kernels/sm90/prefill/sparse/instantiations/phase1_k576_topklen.cu",
 
     # sm100 sparse prefill
     "csrc/cuda_kernels/sm100/prefill/sparse/fwd/head64/instantiations/phase1_h64_k512.cu",

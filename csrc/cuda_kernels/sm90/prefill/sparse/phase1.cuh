@@ -2,7 +2,7 @@
 
 #include "config.h"
 
-#include "kernels/utils.h"
+#include "cuda_kernels/utils.h"
 #include "../../helpers.h"
 
 namespace sm90::prefill::sparse_fwd {

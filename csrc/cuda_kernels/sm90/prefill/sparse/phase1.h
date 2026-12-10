@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kernels/params.h"
+#include "params.h"
 
 namespace sm90::prefill::sparse_fwd {
 

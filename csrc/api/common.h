@@ -94,6 +94,10 @@ struct Arch {
         num_sms = device_prop->multiProcessorCount;
     }
 
+    bool is_sm90a() const {
+        return major == 9 && minor == 0;
+    }
+
     bool is_sm100f() const {
         return major == 10;
     }
