@@ -17,11 +17,33 @@ class SparseFwdImplBase : public ImplBase<
 
 #ifdef FLASH_MLA_IS_BUILD_ON_CUDA
 
+#include "cuda_kernels/sm90/prefill/sparse/phase1.h"
 #include "cuda_kernels/sm100/prefill/sparse/fwd/head64/phase1.h"
 #include "cuda_kernels/sm100/prefill/sparse/fwd/head128/phase1.h"
 #include "cuda_kernels/sm100/prefill/sparse/fwd_for_small_topk/head128/phase1.h"
 #include "cuda_kernels/sm100/prefill/sparse/fwd_d576/head64/phase1.h"
 #include "cuda_kernels/sm100/prefill/sparse/fwd_d576/head128/phase1.h"
+
+class SparseFwd_Sm90_Impl : public SparseFwdImplBase {
+    DECLARE_SUPPORTED_FEATURES(
+        SparseFwdFeatures::HEAD_64,
+        SparseFwdFeatures::HEAD_128,
+        SparseFwdFeatures::HEAD_DIM_576,
+        SparseFwdFeatures::ATTN_SINK,
+        SparseFwdFeatures::TOPK_LENGTH
+    )
+
+protected:
+    void run_(const SparseAttnFwdParams &params, const std::vector<FeatureT> &required_features) override {
+        DISPATCH_BOOLEAN_FLAG(params.topk_length != nullptr, HAVE_TOPK_LENGTH, [&]() {
+            if (params.d_qk == 576) {
+                sm90::prefill::sparse_fwd::run_fwd_phase1_kernel<576, HAVE_TOPK_LENGTH>(params);
+            } else {
+                sm90::prefill::sparse_fwd::run_fwd_phase1_kernel<512, HAVE_TOPK_LENGTH>(params);
+            }
+        });
+    }
+};
 
 class SparseFwd_Sm100_Head64_Impl : public SparseFwdImplBase {
     DECLARE_SUPPORTED_FEATURES(
@@ -134,7 +156,7 @@ static std::vector<Tensor> sparse_prefill_fwd(
 ) {
 #ifdef FLASH_MLA_IS_BUILD_ON_CUDA
     Arch arch = Arch();
-    STD_TORCH_CHECK(arch.is_sm100f(), "Sparse Attention Prefill Kernel (sparse_prefill_fwd) is only supported on SM100f architectures.");
+    STD_TORCH_CHECK(arch.is_sm90a() || arch.is_sm100f(), "Sparse Attention Prefill Kernel (sparse_prefill_fwd) is only supported on SM90a and SM100f architectures.");
 #endif
     KU_CHECK_NDIM(q, 3);
     KU_CHECK_NDIM(kv, 3);
@@ -230,7 +252,10 @@ static std::vector<Tensor> sparse_prefill_fwd(
     }
 
 #ifdef FLASH_MLA_IS_BUILD_ON_CUDA
-    if (d_qk == 576) {
+    if (arch.is_sm90a()) {
+        SparseFwd_Sm90_Impl fwd_impl;
+        fwd_impl.run(params, required_features);
+    } else if (d_qk == 576) {
         if (h_q == 64) {
             SparseFwd_Sm100_Head64_D576_Impl fwd_impl;
             fwd_impl.run(params, required_features);
